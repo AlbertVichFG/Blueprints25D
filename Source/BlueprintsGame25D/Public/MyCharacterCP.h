@@ -1,0 +1,45 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "MyCharacterCP.generated.h"
+
+class UCameraComponent; //Ref "blanda" No inclou tot només sap que existeix
+class UInputMappingContext;
+class UInputAction;
+struct FInputActionValue;
+
+UCLASS()
+class BLUEPRINTSGAME25D_API AMyCharacterCP : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	// Sets default values for this character's properties
+	AMyCharacterCP();
+
+protected:
+	// Called when the game starts or when spawned
+	virtual void BeginPlay() override;
+
+public:	
+	UPROPERTY(EditAnywhere, Category = Components) //MACRO
+	UCameraComponent* Camera;
+	
+	UPROPERTY(EditAnywhere, Category=Input) //Això permet editar des del bluePrint SerializeFild
+	UInputMappingContext* mappingContext;
+	
+	UPROPERTY(EditAnywhere, Category=Input)
+	UInputAction* moveAction;
+	
+	// Called every frame
+	virtual void Tick(float DeltaTime) override;
+
+	// Called to bind functionality to input
+	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+
+	void Move(const FInputActionValue& value); //
+	
+};

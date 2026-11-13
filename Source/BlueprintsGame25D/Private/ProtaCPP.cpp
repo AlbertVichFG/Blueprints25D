@@ -25,11 +25,11 @@ void AProtaCPP::BeginPlay()
 	APlayerController* playerController = Cast<APlayerController>(Controller);
 	if (IsValid(playerController))
 	{
-		UEnhancedInputLocalPlayerSubsystem* subsystem = ULocalPlayer <UEnhancedInputLocalPlayerSubsystem>(playerController -> GetLocalPlayer());
+		/*UEnhancedInputLocalPlayerSubsystem* subsystem = ULocalPlayer <UEnhancedInputLocalPlayerSubsystem>(playerController -> GetLocalPlayer());
 		if (IsValid(subsystem))
 		{
 			subsystem -> AddMappingContext(miInputMapping, 1);
-		}
+		}*/
 	}
 }
 
@@ -51,12 +51,12 @@ void AProtaCPP::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 		return;
 	}
 	
-	enhancedComponent -> BindAction(moveAction, ETriggerEvent::Triggered, this, &AProtaCPP::Move);
+	//enhancedComponent -> BindAction(moveAction, ETriggerEvent::Triggered, this, &AProtaCPP::Move);
 }
 
-void AProtaCPP::Move(const FInputActionValue & value)
+/*void AProtaCPP::Move(const FInputActionValue* & value)
 {
-	float inputValue = value.Get<float>(); 
+	float inputValue = value->Get<float>(); 
 	AddMovementInput(FVector(0, inputValue, 0));
-}
+}*/
 

@@ -4,8 +4,17 @@
 
 #include "CoreMinimal.h"
 //#include "InputMappingContext.h"
+#include "Camera/CameraComponent.h"
 #include "GameFramework/Character.h"
 #include "ProtaCPP.generated.h"
+
+class UCameraComponent;
+
+class UInputMappingContext;
+
+class UInputAction;
+
+class UInputComponent;
 
 UCLASS()
 class BLUEPRINTSGAME25D_API AProtaCPP : public ACharacter
@@ -36,9 +45,9 @@ public:
 	// Called to bind functionality to input
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	
-	void Move(const FInputActionValue & value)
-	{
+	//void Move(const FInputActionValue* & value);
+	
 		
-	}
+	
 
 };
