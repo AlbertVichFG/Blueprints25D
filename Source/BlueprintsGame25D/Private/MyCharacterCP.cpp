@@ -8,6 +8,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Camera/CameraComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 
 
@@ -49,6 +50,11 @@ void AMyCharacterCP::BeginPlay()
 void AMyCharacterCP::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	
+	if (GetCharacterMovement()->IsFalling()==false)
+	{
+		jumping = false;
+	}
 
 }
 
@@ -65,12 +71,64 @@ void AMyCharacterCP::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 	}
 	
 	enhancedComponent -> BindAction(moveAction, ETriggerEvent::Triggered, this, &AMyCharacterCP::Move); //Ultim ref punter
-	
+	enhancedComponent->BindAction(moveAction,ETriggerEvent::Completed, this, &AMyCharacterCP::StopMove);
+	enhancedComponent -> BindAction(jumpAction, ETriggerEvent::Started, this, &AMyCharacterCP::Jumping);
+	enhancedComponent->BindAction(punchAction, ETriggerEvent::Started, this, &AMyCharacterCP::Punch);
+	enhancedComponent->BindAction(pauseAction, ETriggerEvent::Started, this, &AMyCharacterCP::Pause);
+	enhancedComponent->BindAction(heavyAction, ETriggerEvent::Started, this, &AMyCharacterCP::Heavy);
+	enhancedComponent->BindAction(dashAction,ETriggerEvent::Started, this, &AMyCharacterCP::Dash);
 }
 
 void AMyCharacterCP::Move(const FInputActionValue& value)
 {
-	float inputValue = value.Get<float>(); //metode
-	AddMovementInput(FVector(0, inputValue,0));
+	horizontal = value.Get<float>(); //metode
+	AddMovementInput(FVector(0, horizontal,0));
+	
+	if (horizontal < 0)
+	{
+		GetMesh()->SetRelativeRotation(FRotator(0, -270, 0));
+	}
+	else if (horizontal > 0)
+	{
+		GetMesh()->SetRelativeRotation(FRotator(0, -90, 0));
+	}
+}
+
+void AMyCharacterCP::StopMove()
+{
+	horizontal = 0;
+}
+
+void AMyCharacterCP::Jumping(const FInputActionValue& value)
+{
+	if (combo<1)
+	{
+		Jump();
+		jumping = true;
+	}
+	
+	
+}
+
+
+
+void AMyCharacterCP::Punch(const FInputActionValue& value)
+{
+	
+}
+
+void AMyCharacterCP::Heavy(const FInputActionValue& value)
+{
+	
+}
+
+void AMyCharacterCP::Dash(const FInputActionValue& value)
+{
+	
+}
+
+void AMyCharacterCP::Pause(const FInputActionValue& value)
+{
+	
 }
 

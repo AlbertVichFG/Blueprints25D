@@ -25,6 +25,10 @@ protected:
 	virtual void BeginPlay() override;
 
 public:	
+	int combo;
+	bool jumping;
+	float horizontal;
+	
 	UPROPERTY(EditAnywhere, Category = Components) //MACRO
 	UCameraComponent* Camera;
 	
@@ -34,6 +38,23 @@ public:
 	UPROPERTY(EditAnywhere, Category=Input)
 	UInputAction* moveAction;
 	
+	UPROPERTY(EditAnywhere, Category=Input)
+	UInputAction* jumpAction;
+	
+	
+	
+	UPROPERTY(EditAnywhere, Category=Input)
+	UInputAction* punchAction;
+	
+	UPROPERTY(EditAnywhere, Category=Input)
+	UInputAction* heavyAction;
+	
+	UPROPERTY(EditAnywhere, Category=Input)
+	UInputAction* dashAction;
+	
+	UPROPERTY(EditAnywhere, Category=Input)
+	UInputAction* pauseAction;
+	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
@@ -41,5 +62,17 @@ public:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 	void Move(const FInputActionValue& value); //
+	
+	void StopMove();
+	
+	void Jumping(const FInputActionValue& value);
+	
+	void Punch(const FInputActionValue& value);
+	
+	void Heavy(const FInputActionValue& value);
+	
+	void Dash(const FInputActionValue& value);
+	
+	void Pause(const FInputActionValue& value);
 	
 };
