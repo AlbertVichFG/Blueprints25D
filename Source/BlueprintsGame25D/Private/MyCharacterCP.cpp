@@ -8,6 +8,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Camera/CameraComponent.h"
+#include "Components/SphereComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -20,6 +21,19 @@ AMyCharacterCP::AMyCharacterCP()
 	Camera = CreateDefaultSubobject<UCameraComponent>("MyCamera");
 	Camera->SetupAttachment(RootComponent);
 
+	
+	
+	punchLeftCollider = CreateDefaultSubobject<USphereComponent>("Left punch");
+	punchRightCollider = CreateDefaultSubobject<USphereComponent>("Right punch");
+	
+	const FAttachmentTransformRules attachmentRules = FAttachmentTransformRules(
+		EAttachmentRule::SnapToTarget, EAttachmentRule::SnapToTarget,
+		EAttachmentRule::KeepWorld, false );
+	
+	punchLeftCollider-> AttachToComponent(GetMesh(),attachmentRules, "LeftHand");
+	punchRightCollider-> AttachToComponent(GetMesh(),attachmentRules, "RightHand");
+	punchLeftCollider -> SetSphereRadius(18);
+	punchRightCollider -> SetSphereRadius(18);
 }
 
 // Called when the game starts or when spawned
@@ -44,6 +58,13 @@ void AMyCharacterCP::BeginPlay()
 	
 	//UE_Log(LogTemp, Log, TEXT("Alvartio Debug Test"));  DEBUG CONSOLA
 	//GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Purple, TEXT("Alvarito debug Test Player"));
+	
+	
+	if (IsValid(punchLeftCollider) && IsValid(punchRightCollider))
+	{
+		punchLeftCollider-> OnComponentBeginOverlap.AddDynamic(this, &AMyCharacterCP::OnPuchBeginOverlap);
+		punchRightCollider-> OnComponentBeginOverlap.AddDynamic(this, &AMyCharacterCP::OnPuchBeginOverlap);
+	}
 }
 
 // Called every frame
@@ -114,6 +135,47 @@ void AMyCharacterCP::Jumping(const FInputActionValue& value)
 
 void AMyCharacterCP::Punch(const FInputActionValue& value)
 {
+	if (jumping == true)
+	{
+		return;
+	}
+	combo +=1;
+	
+	if (combo ==1)
+	{
+		PlayAnimMontage(punch1Montage);
+		GetWorld()->GetTimerManager().SetTimer(timer, this,
+			&AMyCharacterCP::ContinueCombo, punch1Montage->GetPlayLength());
+	}
+	
+	
+	
+}
+
+void AMyCharacterCP::ContinueCombo()
+{
+	switch (combo)
+	{
+	case 1:
+		combo =0;
+		break;
+		
+	case 2:
+		PlayAnimMontage(punch2Montage);
+		GetWorld()->GetTimerManager().SetTimer(timer, this,
+			&AMyCharacterCP::ContinueCombo, punch2Montage->GetPlayLength());
+		break;
+		
+	case 3:
+		PlayAnimMontage(punch3Montage);
+		GetWorld()->GetTimerManager().SetTimer(timer, this,
+			&AMyCharacterCP::ContinueCombo, punch3Montage->GetPlayLength());
+		break;
+		
+	default:
+		combo =0;
+		break;
+	}
 	
 }
 
@@ -130,5 +192,39 @@ void AMyCharacterCP::Dash(const FInputActionValue& value)
 void AMyCharacterCP::Pause(const FInputActionValue& value)
 {
 	
+}
+
+void AMyCharacterCP::OnPuchBeginOverlap(UPrimitiveComponent* overlappedComponent, AActor* otherActor,
+	UPrimitiveComponent* otherOverlappedComponent, int otherBodyIndex, bool fromSweep, const FHitResult& sweepResult)
+{
+	/*EnemyController* enemyController = Cast<EnemyController>(otherActor);
+	if (IsValid(enemyController))
+	{
+		enemyController.TakeDamage()
+	}*/
+}
+
+void AMyCharacterCP::ActivateColliders()
+{
+	punchLeftCollider->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	punchRightCollider->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+}
+
+void AMyCharacterCP::DeactivateColliders()
+{
+	punchLeftCollider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	punchRightCollider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
+void AMyCharacterCP::TakeDamage(float damage)
+{
+	/*MyGameInstanceCPP* myGameInstance = Cast<MyGameInstanceCPP>(GetGameInstance());
+	if (!IsValid(myGameInstance))
+	{
+		return;
+	}
+	myGameInstance.life -= damage;
+	
+	//Accedir UI Actualitzar bara Vida*/
 }
 

@@ -9,6 +9,10 @@
 class UCameraComponent; //Ref "blanda" No inclou tot només sap que existeix
 class UInputMappingContext;
 class UInputAction;
+class UAnimMontage;
+class USphereComponent;
+
+
 struct FInputActionValue;
 
 UCLASS()
@@ -28,9 +32,15 @@ public:
 	int combo;
 	bool jumping;
 	float horizontal;
+	FTimerHandle timer;
 	
 	UPROPERTY(EditAnywhere, Category = Components) //MACRO
 	UCameraComponent* Camera;
+	UPROPERTY(EditAnywhere, Category = Components)
+	USphereComponent* punchLeftCollider;
+	UPROPERTY(EditAnywhere, Category = Components)
+	USphereComponent* punchRightCollider;
+	
 	
 	UPROPERTY(EditAnywhere, Category=Input) //Això permet editar des del bluePrint SerializeFild
 	UInputMappingContext* mappingContext;
@@ -55,6 +65,21 @@ public:
 	UPROPERTY(EditAnywhere, Category=Input)
 	UInputAction* pauseAction;
 	
+	UPROPERTY(EditAnywhere, Category=Animations)
+	UAnimMontage* punch1Montage;
+	UPROPERTY(EditAnywhere, Category=Animations)
+	UAnimMontage* punch2Montage;
+	UPROPERTY(EditAnywhere, Category=Animations)
+	UAnimMontage* punch3Montage;
+	UPROPERTY(EditAnywhere, Category=Animations)
+	UAnimMontage* heavyMontage;
+	UPROPERTY(EditAnywhere, Category=Animations)
+	UAnimMontage* hitMontage;
+	
+	UPROPERTY(EditAnywhere, Category=Animations)
+	UAnimMontage* dashMontage;
+	
+	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
@@ -69,10 +94,23 @@ public:
 	
 	void Punch(const FInputActionValue& value);
 	
+	void ContinueCombo();
+	
 	void Heavy(const FInputActionValue& value);
 	
 	void Dash(const FInputActionValue& value);
 	
 	void Pause(const FInputActionValue& value);
 	
+	UFUNCTION()
+	void OnPuchBeginOverlap(
+		UPrimitiveComponent* overlappedComponent, 
+		AActor* otherActor, UPrimitiveComponent* otherOverlappedComponent,
+		int otherBodyIndex, bool fromSweep, const FHitResult& sweepResult);
+	
+	void ActivateColliders();
+	
+	void DeactivateColliders();
+	
+	void TakeDamage(float damage);
 };

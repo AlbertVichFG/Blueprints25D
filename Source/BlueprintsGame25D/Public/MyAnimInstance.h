@@ -24,6 +24,9 @@ public:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	bool jumping;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	bool death;
+	
 	
 	virtual void NativeUpdateAnimation(float DeltaSeconds) override; //com update Blueprint anim
 	
