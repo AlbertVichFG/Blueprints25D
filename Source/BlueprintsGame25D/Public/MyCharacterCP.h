@@ -30,9 +30,11 @@ protected:
 
 public:	
 	int combo;
+	int comboStage = 0;
 	bool jumping;
 	float horizontal;
 	FTimerHandle timer;
+	bool death;
 	
 	UPROPERTY(EditAnywhere, Category = Components) //MACRO
 	UCameraComponent* Camera;
@@ -113,4 +115,6 @@ public:
 	void DeactivateColliders();
 	
 	void TakeDamage(float damage);
+	
+	void RecuperarInputs();
 };

@@ -7,6 +7,7 @@
 
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "MyGameInstanceCPP.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -102,6 +103,7 @@ void AMyCharacterCP::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 
 void AMyCharacterCP::Move(const FInputActionValue& value)
 {
+
 	horizontal = value.Get<float>(); //metode
 	AddMovementInput(FVector(0, horizontal,0));
 	
@@ -122,6 +124,7 @@ void AMyCharacterCP::StopMove()
 
 void AMyCharacterCP::Jumping(const FInputActionValue& value)
 {
+
 	if (combo<1)
 	{
 		Jump();
@@ -135,17 +138,27 @@ void AMyCharacterCP::Jumping(const FInputActionValue& value)
 
 void AMyCharacterCP::Punch(const FInputActionValue& value)
 {
-	if (jumping == true)
+
+	if (jumping || death)
 	{
 		return;
 	}
-	combo +=1;
-	
-	if (combo ==1)
+
+	if (combo >= 3)
 	{
+		return;
+	}
+
+	combo++;
+
+	if (combo == 1)
+	{
+		comboStage = 1;
+
 		PlayAnimMontage(punch1Montage);
+
 		GetWorld()->GetTimerManager().SetTimer(timer, this,
-			&AMyCharacterCP::ContinueCombo, punch1Montage->GetPlayLength());
+			&AMyCharacterCP::ContinueCombo,	punch1Montage->GetPlayLength());
 	}
 	
 	
@@ -154,26 +167,57 @@ void AMyCharacterCP::Punch(const FInputActionValue& value)
 
 void AMyCharacterCP::ContinueCombo()
 {
-	switch (combo)
+	if (death)
 	{
-	case 1:
-		combo =0;
+		combo = 0;
+		comboStage = 0;
+		return;
+	}
+
+	switch (comboStage)
+	{
+		case 1:
+		 if (combo >= 2)
+		{
+			comboStage = 2;
+
+			PlayAnimMontage(punch2Montage);
+
+			GetWorld()->GetTimerManager().SetTimer(timer, this,
+				&AMyCharacterCP::ContinueCombo,punch2Montage->GetPlayLength());
+		}
+		else
+		{
+			combo = 0;
+			comboStage = 0;
+		}
 		break;
-		
+
 	case 2:
-		PlayAnimMontage(punch2Montage);
-		GetWorld()->GetTimerManager().SetTimer(timer, this,
-			&AMyCharacterCP::ContinueCombo, punch2Montage->GetPlayLength());
+		if (combo >= 3)
+		{
+			comboStage = 3;
+
+			PlayAnimMontage(punch3Montage);
+
+			GetWorld()->GetTimerManager().SetTimer(timer, this,
+				&AMyCharacterCP::ContinueCombo,punch3Montage->GetPlayLength());
+		}
+		else
+		{
+			combo = 0;
+			comboStage = 0;
+		}
 		break;
-		
+
 	case 3:
-		PlayAnimMontage(punch3Montage);
-		GetWorld()->GetTimerManager().SetTimer(timer, this,
-			&AMyCharacterCP::ContinueCombo, punch3Montage->GetPlayLength());
+		combo = 0;
+		comboStage = 0;
 		break;
-		
+
 	default:
-		combo =0;
+		combo = 0;
+		comboStage = 0;
 		break;
 	}
 	
@@ -216,15 +260,40 @@ void AMyCharacterCP::DeactivateColliders()
 	punchRightCollider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AMyCharacterCP::TakeDamage(float damage)
+void AMyCharacterCP::TakeDamage(float _damage)
 {
-	/*MyGameInstanceCPP* myGameInstance = Cast<MyGameInstanceCPP>(GetGameInstance());
+	UMyGameInstanceCPP* myGameInstance = Cast<UMyGameInstanceCPP>(GetGameInstance());
 	if (!IsValid(myGameInstance))
 	{
 		return;
 	}
-	myGameInstance.life -= damage;
+	myGameInstance->life -= _damage;
 	
-	//Accedir UI Actualitzar bara Vida*/
+	APlayerController* pc = Cast<APlayerController>(Controller);
+	DisableInput(pc);
+	
+	if (myGameInstance->life <= 0)
+	{
+		//muerte
+		death= true;
+
+		//UI GameOver
+	}
+	
+	else
+	{
+		//hit
+		PlayAnimMontage(hitMontage);
+		GetWorld()->GetTimerManager().SetTimer(timer, this,
+			&AMyCharacterCP::RecuperarInputs,hitMontage->GetPlayLength());
+	}
+	
+	//Accedir UI Actualitzar bara Vida
+}
+
+void AMyCharacterCP::RecuperarInputs()
+{
+	APlayerController* pc = Cast<APlayerController>(Controller);
+	EnableInput(pc);
 }
 

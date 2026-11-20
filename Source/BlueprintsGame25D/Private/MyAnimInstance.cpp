@@ -11,6 +11,7 @@ void UMyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	{
 		horizontal = FMath::Abs(prota->horizontal);
 		jumping = prota->jumping;
+		death = prota->death;
 	}
 }
 
