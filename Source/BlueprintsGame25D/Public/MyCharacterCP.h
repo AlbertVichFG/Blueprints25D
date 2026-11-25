@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "MyUserWidget.h"
 #include "GameFramework/Character.h"
 #include "MyCharacterCP.generated.h"
 
@@ -34,6 +35,7 @@ public:
 	bool jumping;
 	float horizontal;
 	FTimerHandle timer;
+	FTimerHandle timer2;
 	bool death;
 	
 	UPROPERTY(EditAnywhere, Category = Components) //MACRO
@@ -81,6 +83,10 @@ public:
 	UPROPERTY(EditAnywhere, Category=Animations)
 	UAnimMontage* dashMontage;
 	
+	UPROPERTY(EditAnywhere, Category=UI)
+	TSubclassOf<UMyUserWidget> myUserWidgetClass; //Aixo agafa un classe
+	UPROPERTY(EditAnywhere, Category=UI)
+	UMyUserWidget* gameplayWidget;//Aixo agafa un obj
 	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;

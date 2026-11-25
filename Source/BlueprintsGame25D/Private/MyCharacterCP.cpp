@@ -66,6 +66,19 @@ void AMyCharacterCP::BeginPlay()
 		punchLeftCollider-> OnComponentBeginOverlap.AddDynamic(this, &AMyCharacterCP::OnPuchBeginOverlap);
 		punchRightCollider-> OnComponentBeginOverlap.AddDynamic(this, &AMyCharacterCP::OnPuchBeginOverlap);
 	}
+	
+	gameplayWidget = CreateWidget<UMyUserWidget>(playerController, myUserWidgetClass);
+	
+	if (IsValid(gameplayWidget))
+	{
+		gameplayWidget->AddToViewport();
+		
+		GetWorld()->GetTimerManager().SetTimer(timer, gameplayWidget, &UMyUserWidget::UpdateLifeBar,0.2f);
+		GetWorld()->GetTimerManager().SetTimer(timer2, gameplayWidget, &UMyUserWidget::UpdateCoinsText,0.2f);
+		//gameplayWidget->UpdateLifeBar();
+		//gameplayWidget->UpdateCoinsText();
+		//gameplayWidget->UpdateDeathText();
+	}
 }
 
 // Called every frame
@@ -289,6 +302,7 @@ void AMyCharacterCP::TakeDamage(float _damage)
 	}
 	
 	//Accedir UI Actualitzar bara Vida
+	gameplayWidget->UpdateLifeBar();
 }
 
 void AMyCharacterCP::RecuperarInputs()

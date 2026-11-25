@@ -18,11 +18,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "PlayerParameters")
 	float life;
 	UPROPERTY(EditAnywhere, Category = "PlayerParameters")
-	float maxLife;
+	float maxLife=10;
 	UPROPERTY(EditAnywhere, Category = "PlayerParameters")
-	int coleccionable;
+	int coleccionable=0;
 	UPROPERTY(EditAnywhere, Category = "PlayerParameters")
-	int deathCounter;
+	int deathCounter=0;
 	
 	int comboStage = 0;
 //	UFUNCTION(BlueprintCallable)
