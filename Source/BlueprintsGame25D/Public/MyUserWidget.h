@@ -1,4 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -8,24 +7,22 @@
 #include "Components/TextBlock.h"
 #include "MyUserWidget.generated.h"
 
-/**
- * 
- */
 UCLASS()
 class BLUEPRINTSGAME25D_API UMyUserWidget : public UUserWidget
 {
 	GENERATED_BODY()
-	
+
 public:
-	UPROPERTY(meta = (BinWidget))
+
+	UPROPERTY(meta = (BindWidget))
 	UProgressBar* LifeBar;
-	
-	UPROPERTY(meta = (BinWidget))
-	UTextBlock* coinsText;
-	
-	UPROPERTY(meta = (BinWidget))
-	UTextBlock* deathText;
-	
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* coinsTexta;
+
+	UPROPERTY(meta = (BindWidget))
+	UTextBlock* deathTexta;
+
 	void UpdateLifeBar();
 	void UpdateCoinsText();
 	void UpdateDeathText();

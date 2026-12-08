@@ -1,38 +1,39 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 
 #include "MyUserWidget.h"
-
 #include "MyGameInstanceCPP.h"
 
 void UMyUserWidget::UpdateLifeBar()
 {
-	UMyGameInstanceCPP* gameInstance = Cast<UMyGameInstanceCPP>(GetGameInstance());
-	
-	if (IsValid(gameInstance))
+	UMyGameInstanceCPP* gameInstance =
+		Cast<UMyGameInstanceCPP>(GetGameInstance());
+
+	if (IsValid(gameInstance) && IsValid(LifeBar))
 	{
-		float percent = gameInstance->life/gameInstance->maxLife;
-	
+		float percent = gameInstance->life / gameInstance->maxLife;
 		LifeBar->SetPercent(percent);
 	}
 }
 
 void UMyUserWidget::UpdateCoinsText()
 {
-	UMyGameInstanceCPP* gameInstance = Cast<UMyGameInstanceCPP>(GetGameInstance());
-	
-	if (IsValid(gameInstance))
+	UMyGameInstanceCPP* gameInstance =
+		Cast<UMyGameInstanceCPP>(GetGameInstance());
+
+	if (IsValid(gameInstance) && IsValid(coinsTexta))
 	{
-		coinsText->SetText(FText::AsNumber(gameInstance->coleccionable));
+		coinsTexta->SetText(
+			FText::AsNumber(gameInstance->coleccionable)
+		);
 	}
 }
 
 void UMyUserWidget::UpdateDeathText()
 {
-	UMyGameInstanceCPP* gameInstance = Cast<UMyGameInstanceCPP>(GetGameInstance());
-	
-	if (IsValid(gameInstance))
+	UMyGameInstanceCPP* gameInstance =
+		Cast<UMyGameInstanceCPP>(GetGameInstance());
+
+	if (IsValid(gameInstance) && IsValid(deathTexta))
 	{
-		coinsText->SetText(FText::AsNumber(gameInstance->coleccionable));
+		// Aquí falta indicar quina variable guarda les morts.
 	}
 }

@@ -1,4 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -6,21 +5,26 @@
 #include "GameFramework/Actor.h"
 #include "CoinCPP.generated.h"
 
+class USphereComponent;
+
 UCLASS()
 class BLUEPRINTSGAME25D_API ACoinCPP : public AActor
 {
 	GENERATED_BODY()
-	
-public:	
-	// Sets default values for this actor's properties
+
+public:
 	ACoinCPP();
 
 protected:
-	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
-public:	
-	// Called every frame
-	virtual void Tick(float DeltaTime) override;
-
+	UFUNCTION()
+	void OnCoinOverlap(
+		UPrimitiveComponent* overlappedComponent,
+		AActor* otherActor,
+		UPrimitiveComponent* otherOverlappedComponent,
+		int32 otherBodyIndex,
+		bool fromSweep,
+		const FHitResult& sweepResult
+	);
 };

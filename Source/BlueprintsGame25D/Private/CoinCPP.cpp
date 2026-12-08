@@ -1,27 +1,79 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "CoinCPP.h"
 
-// Sets default values
+#include "MyCharacterCP.h"
+#include "MyGameInstanceCPP.h"
+#include "Components/SphereComponent.h"
+#include "Engine/Engine.h"
+
 ACoinCPP::ACoinCPP()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
-
+	PrimaryActorTick.bCanEverTick = false;
 }
 
-// Called when the game starts or when spawned
 void ACoinCPP::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1, 5.0f, FColor::Green, TEXT("COIN BEGIN PLAY")
+		);
+	}
+
+	USphereComponent* sphere =
+		FindComponentByClass<USphereComponent>();
+
+	if (IsValid(sphere))
+	{
+		sphere->OnComponentBeginOverlap.AddDynamic(
+			this, &ACoinCPP::OnCoinOverlap
+		);
+	}
+	else if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1, 5.0f, FColor::Red, TEXT("NO TROBO LA SPHERE")
+		);
+	}
 }
 
-// Called every frame
-void ACoinCPP::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
 
+void ACoinCPP::OnCoinOverlap(
+	UPrimitiveComponent* overlappedComponent,
+	AActor* otherActor,
+	UPrimitiveComponent* otherOverlappedComponent,
+	int32 otherBodyIndex,
+	bool fromSweep,
+	const FHitResult& sweepResult
+)
+{
+	AMyCharacterCP* player = Cast<AMyCharacterCP>(otherActor);
+
+	if (IsValid(player))
+	{
+		UMyGameInstanceCPP* gameInstance =
+			Cast<UMyGameInstanceCPP>(GetGameInstance());
+
+		if (IsValid(gameInstance))
+		{
+			gameInstance->coleccionable++;
+
+			if (GEngine)
+			{
+				GEngine->AddOnScreenDebugMessage(
+					-1,
+					3.0f,
+					FColor::Yellow,
+					FString::Printf(
+						TEXT("Monedes: %d"),
+						gameInstance->coleccionable
+					)
+				);
+			}
+
+			Destroy();
+		}
+	}
 }
 
