@@ -59,6 +59,11 @@ void ACoinCPP::OnCoinOverlap(
 		{
 			gameInstance->coleccionable++;
 
+			if (IsValid(player->gameplayWidget))
+			{
+				player->gameplayWidget->UpdateCoinsText();
+			}
+
 			if (GEngine)
 			{
 				GEngine->AddOnScreenDebugMessage(

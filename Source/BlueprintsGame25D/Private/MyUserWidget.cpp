@@ -16,10 +16,16 @@ void UMyUserWidget::UpdateLifeBar()
 
 void UMyUserWidget::UpdateCoinsText()
 {
+	if (!IsValid(coinsTexta))
+	{
+		UE_LOG(LogTemp, Error, TEXT("COINSTEXT ES NULL"));
+		return;
+	}
+
 	UMyGameInstanceCPP* gameInstance =
 		Cast<UMyGameInstanceCPP>(GetGameInstance());
 
-	if (IsValid(gameInstance) && IsValid(coinsTexta))
+	if (IsValid(gameInstance))
 	{
 		coinsTexta->SetText(
 			FText::AsNumber(gameInstance->coleccionable)

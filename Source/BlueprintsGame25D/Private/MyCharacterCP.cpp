@@ -170,8 +170,11 @@ void AMyCharacterCP::Punch(const FInputActionValue& value)
 
 		PlayAnimMontage(punch1Montage);
 
-		GetWorld()->GetTimerManager().SetTimer(timer, this,
-			&AMyCharacterCP::ContinueCombo,	punch1Montage->GetPlayLength());
+		
+		gameplayWidget->UpdateCoinsText();
+		
+		//GetWorld()->GetTimerManager().SetTimer(timer, this,
+		//	&AMyCharacterCP::ContinueCombo,	punch1Montage->GetPlayLength());
 	}
 	
 	
