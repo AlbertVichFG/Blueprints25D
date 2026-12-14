@@ -33,6 +33,7 @@ void UMyUserWidget::UpdateCoinsText()
 	}
 }
 
+
 void UMyUserWidget::UpdateDeathText()
 {
 	UMyGameInstanceCPP* gameInstance =
@@ -40,6 +41,9 @@ void UMyUserWidget::UpdateDeathText()
 
 	if (IsValid(gameInstance) && IsValid(deathTexta))
 	{
-		// Aquí falta indicar quina variable guarda les morts.
+		deathTexta->SetText(
+			FText::AsNumber(gameInstance->deathCounter)
+		);
 	}
 }
+

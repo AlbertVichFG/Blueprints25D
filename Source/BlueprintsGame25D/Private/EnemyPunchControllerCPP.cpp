@@ -1,118 +1,360 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "EnemyPunchControllerCPP.h"
 
 #include "MyCharacterCP.h"
+#include "AIController.h"
 #include "Perception/PawnSensingComponent.h"
-#include "Runtime/AIModule/Classes/AIController.h"
 #include "Components/SphereComponent.h"
-#include "Components/CapsuleComponent.h"
 #include "Animation/AnimMontage.h"
-#include "Runtime/AIModule/Classes/Perception/PawnSensingComponent.h"
+#include "TimerManager.h"
+#include "Engine/World.h"
 
-
-// Sets default values
 AEnemyPunchControllerCPP::AEnemyPunchControllerCPP()
 {
- 	// Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
-	
-	pawnSensing = CreateDefaultSubobject<UPawnSensingComponent>("PawnSensing");
-	
-	punchLeftCollider = CreateDefaultSubobject<USphereComponent>("Left punch");
+    PrimaryActorTick.bCanEverTick = true;
 
-	
-	const FAttachmentTransformRules attachmentRules = FAttachmentTransformRules(
-	EAttachmentRule::SnapToTarget, EAttachmentRule::SnapToTarget,
-	EAttachmentRule::KeepWorld, false );
-	
-	punchLeftCollider->SetupAttachment(GetMesh(), TEXT("LeftHand"));
-	
-	punchLeftCollider -> SetSphereRadius(30);
-	
-	punchLeftCollider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	punchLeftCollider->SetCollisionResponseToAllChannels(ECR_Ignore);
-	punchLeftCollider->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+    pawnSensing = CreateDefaultSubobject<UPawnSensingComponent>(TEXT("PawnSensing"));
+
+    punchLeftCollider = CreateDefaultSubobject<USphereComponent>(TEXT("Left punch"));
+    punchLeftCollider->SetupAttachment(GetMesh(), TEXT("LeftHand"));
+    punchLeftCollider->SetSphereRadius(30.0f);
+    punchLeftCollider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    punchLeftCollider->SetGenerateOverlapEvents(true);
+    punchLeftCollider->SetCollisionResponseToAllChannels(ECR_Ignore);
+    punchLeftCollider->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+
+    targetPlayer = nullptr;
 }
 
-// Called when the game starts or when spawned
 void AEnemyPunchControllerCPP::BeginPlay()
 {
-	Super::BeginPlay();
-	pawnSensing->OnSeePawn.AddDynamic(this, &AEnemyPunchControllerCPP::OnVerPawn);
-	
-	AAIController* aiController = Cast<AAIController>(GetController());
-	if (IsValid(aiController))
-	{
-		aiController->ReceiveMoveCompleted.AddDynamic(this, &AEnemyPunchControllerCPP::OnMoveCompleted);
-	}
-	
-	
-	if (IsValid(punchLeftCollider))
-	{
-		punchLeftCollider->OnComponentBeginOverlap.AddDynamic(
-	this, &AEnemyPunchControllerCPP::OnPuchBeginOverlap);
-	}
+    Super::BeginPlay();
+
+    health = maxHealth;
+    isDead = false;
+
+    if (IsValid(pawnSensing))
+    {
+        pawnSensing->OnSeePawn.AddDynamic(
+            this, &AEnemyPunchControllerCPP::OnVerPawn
+        );
+    }
+
+    AAIController* aiController = Cast<AAIController>(GetController());
+
+    if (IsValid(aiController))
+    {
+        aiController->ReceiveMoveCompleted.AddDynamic(
+            this, &AEnemyPunchControllerCPP::OnMoveCompleted
+        );
+    }
+
+    if (IsValid(punchLeftCollider))
+    {
+        punchLeftCollider->OnComponentBeginOverlap.AddDynamic(
+            this, &AEnemyPunchControllerCPP::OnPuchBeginOverlap
+        );
+    }
+
+    DeactivateColliders();
 }
 
-// Called every frame
 void AEnemyPunchControllerCPP::Tick(float DeltaTime)
 {
-	Super::Tick(DeltaTime);
+    Super::Tick(DeltaTime);
 
-}
+    if (isDead)
+        return;
 
-// Called to bind functionality to input
-void AEnemyPunchControllerCPP::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
-{
-	Super::SetupPlayerInputComponent(PlayerInputComponent);
+    // Mantenir la mateixa orientació durant tot l'atac.
+    if (isAttacking)
+    {
+        SetActorRotation(attackRotation);
+        return;
+    }
 
+    if (!IsValid(targetPlayer) || isReceivingHit)
+        return;
+
+    const float distance = FVector::Dist(
+        GetActorLocation(),
+        targetPlayer->GetActorLocation()
+    );
+
+    AAIController* aiController = Cast<AAIController>(GetController());
+
+    if (!IsValid(aiController))
+        return;
+
+    if (distance <= attackRange)
+    {
+        if (isMovingToTarget)
+        {
+            aiController->StopMovement();
+            isMovingToTarget = false;
+        }
+
+        if (canAttack)
+            StartAttack();
+    }
+    else if (!isMovingToTarget)
+    {
+        TryAttackOrChase();
+    }
 }
 
 void AEnemyPunchControllerCPP::OnVerPawn(APawn* pawn)
 {
-	AMyCharacterCP* player = Cast<AMyCharacterCP>(pawn);
-	
-	if (IsValid(player))
-	{
-		AAIController* aiController = Cast<AAIController>(GetController());
-		if (IsValid(aiController))
-		{
-			aiController->MoveToActor(pawn,100);
-			aiController->ReceiveMoveCompleted;
-		}
-	}
+    if (isDead)
+        return;
+
+    AMyCharacterCP* player = Cast<AMyCharacterCP>(pawn);
+
+    if (IsValid(player))
+    {
+        targetPlayer = player;
+        TryAttackOrChase();
+    }
 }
 
-void AEnemyPunchControllerCPP::OnMoveCompleted(FAIRequestID aiID,EPathFollowingResult::Type result)
+void AEnemyPunchControllerCPP::TryAttackOrChase()
 {
-	if (result == EPathFollowingResult::Success)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, "Succes");
-	}else
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, "No Arribo");
-	}
+    if (isDead || isAttacking || isReceivingHit || !IsValid(targetPlayer))
+        return;
+
+    AAIController* aiController = Cast<AAIController>(GetController());
+
+    if (!IsValid(aiController))
+        return;
+
+    const float distance = FVector::Dist(
+        GetActorLocation(),
+        targetPlayer->GetActorLocation()
+    );
+
+    if (distance <= attackRange)
+    {
+        if (isMovingToTarget)
+        {
+            aiController->StopMovement();
+            isMovingToTarget = false;
+        }
+
+        if (canAttack)
+            StartAttack();
+
+        return;
+    }
+
+    if (isMovingToTarget)
+        return;
+
+    const EPathFollowingRequestResult::Type moveResult =
+        aiController->MoveToActor(targetPlayer, attackRange * 0.8f);
+
+    isMovingToTarget =
+        (moveResult == EPathFollowingRequestResult::RequestSuccessful);
 }
 
-void AEnemyPunchControllerCPP::OnPuchBeginOverlap(UPrimitiveComponent* overlappedComponent, AActor* otherActor,
-	UPrimitiveComponent* otherOverlappedComponent, int otherBodyIndex, bool fromSweep, const FHitResult& sweepResult)
+void AEnemyPunchControllerCPP::OnMoveCompleted(
+    FAIRequestID aiID,
+    EPathFollowingResult::Type result)
 {
+    // No cridar TryAttackOrChase aquí: evitar recursió i stack overflow.
+    isMovingToTarget = false;
+}
+
+void AEnemyPunchControllerCPP::StartAttack()
+{
+    if (isDead || isAttacking || isReceivingHit || !canAttack)
+        return;
+
+    if (!IsValid(punchMontage))
+    {
+        UE_LOG(LogTemp, Error, TEXT("ENEMY: PUNCH MONTAGE NO ASSIGNAT"));
+        return;
+    }
+
+    AAIController* aiController = Cast<AAIController>(GetController());
+
+    if (IsValid(aiController))
+        aiController->StopMovement();
+
+    isMovingToTarget = false;
+    attackRotation = GetActorRotation();
+
+    isAttacking = true;
+    canAttack = false;
+    hasHitPlayer = false;
+
+    const float montageDuration = PlayAnimMontage(punchMontage);
+
+    if (montageDuration <= 0.0f)
+    {
+        isAttacking = false;
+        canAttack = true;
+        return;
+    }
+
+    GetWorld()->GetTimerManager().ClearTimer(attackTimer);
+    GetWorld()->GetTimerManager().SetTimer(
+        attackTimer,
+        this,
+        &AEnemyPunchControllerCPP::FinishAttack,
+        montageDuration,
+        false
+    );
+
+    // Es manté el sistema actual de temporització del collider de l'enemic.
+    GetWorld()->GetTimerManager().SetTimer(
+        punchActivateTimer,
+        this,
+        &AEnemyPunchControllerCPP::ActivateColliders,
+        punchHitDelay,
+        false
+    );
 }
 
 void AEnemyPunchControllerCPP::ActivateColliders()
 {
-	
+    if (isDead || !isAttacking || !IsValid(punchLeftCollider))
+        return;
+
+    punchLeftCollider->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+
+    GetWorld()->GetTimerManager().SetTimer(
+        punchDeactivateTimer,
+        this,
+        &AEnemyPunchControllerCPP::DeactivateColliders,
+        punchHitDuration,
+        false
+    );
 }
 
 void AEnemyPunchControllerCPP::DeactivateColliders()
 {
-	
+    if (IsValid(punchLeftCollider))
+        punchLeftCollider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AEnemyPunchControllerCPP::TakeDamage(float damage)
+void AEnemyPunchControllerCPP::OnPuchBeginOverlap(
+    UPrimitiveComponent* overlappedComponent,
+    AActor* otherActor,
+    UPrimitiveComponent* otherOverlappedComponent,
+    int otherBodyIndex,
+    bool fromSweep,
+    const FHitResult& sweepResult)
 {
-	
+    if (isDead || !isAttacking || hasHitPlayer)
+        return;
+
+    AMyCharacterCP* player = Cast<AMyCharacterCP>(otherActor);
+
+    if (IsValid(player))
+    {
+        hasHitPlayer = true;
+        player->TakeDamage(damage);
+    }
 }
 
+void AEnemyPunchControllerCPP::FinishAttack()
+{
+    DeactivateColliders();
+
+    isAttacking = false;
+
+    if (isDead)
+        return;
+
+    GetWorld()->GetTimerManager().SetTimer(
+        cooldownTimer,
+        this,
+        &AEnemyPunchControllerCPP::EnableAttack,
+        attackCooldown,
+        false
+    );
+}
+
+void AEnemyPunchControllerCPP::EnableAttack()
+{
+    if (isDead)
+        return;
+
+    canAttack = true;
+    TryAttackOrChase();
+}
+
+void AEnemyPunchControllerCPP::TakeDamage(float _damage)
+{
+    if (isDead || _damage <= 0.0f)
+        return;
+
+    health = FMath::Max(0.0f, health - _damage);
+
+    UE_LOG(LogTemp, Warning, TEXT("ENEMY HEALTH: %f"), health);
+
+    if (health <= 0.0f)
+    {
+        isDead = true;
+        isAttacking = false;
+        canAttack = false;
+        isReceivingHit = false;
+
+        GetWorld()->GetTimerManager().ClearAllTimersForObject(this);
+
+        if (AAIController* aiController = Cast<AAIController>(GetController()))
+            aiController->StopMovement();
+
+        DeactivateColliders();
+        SetActorEnableCollision(false);
+        SetLifeSpan(3.0f);
+        return;
+    }
+
+    // Hit interromp l'atac per evitar que dos Montages se superposin.
+    isReceivingHit = true;
+    isAttacking = false;
+    canAttack = false;
+
+    GetWorld()->GetTimerManager().ClearTimer(attackTimer);
+    GetWorld()->GetTimerManager().ClearTimer(punchActivateTimer);
+    GetWorld()->GetTimerManager().ClearTimer(punchDeactivateTimer);
+
+    if (AAIController* aiController = Cast<AAIController>(GetController()))
+        aiController->StopMovement();
+
+    DeactivateColliders();
+    StopAnimMontage();
+
+    float hitDuration = 0.5f;
+
+    if (IsValid(hitMontage))
+    {
+        hitDuration = PlayAnimMontage(hitMontage);
+
+        if (hitDuration <= 0.0f)
+            hitDuration = hitMontage->GetPlayLength();
+    }
+
+    GetWorld()->GetTimerManager().SetTimer(
+        hitTimer,
+        this,
+        &AEnemyPunchControllerCPP::FinishHit,
+        FMath::Max(0.1f, hitDuration),
+        false
+    );
+}
+
+void AEnemyPunchControllerCPP::FinishHit()
+{
+    if (isDead)
+        return;
+
+    isReceivingHit = false;
+    canAttack = true;
+    TryAttackOrChase();
+}
+
+void AEnemyPunchControllerCPP::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+    Super::SetupPlayerInputComponent(PlayerInputComponent);
+}

@@ -1,31 +1,51 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "ManMenuWidget.h"
 
+#include "Components/Button.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "GameFramework/PlayerController.h"
 
 void UManMenuWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	
-	
-	play1Button->OnClicked.AddDynamic(this, &UManMenuWidget::Play1ButtonClicked);
-	play2Button->OnClicked.AddDynamic(this, &UManMenuWidget::Play2ButtonClicked);
-	exitButton->OnClicked.AddDynamic(this, &UManMenuWidget::ExitButtonClicked);
+
+	if (IsValid(play1Button))
+		play1Button->OnClicked.AddUniqueDynamic(this, &UManMenuWidget::Play1ButtonClicked);
+	else
+		UE_LOG(LogTemp, Error, TEXT("MAIN MENU: play1Button no està vinculat (BindWidget)."));
+
+	if (IsValid(play2Button))
+		play2Button->OnClicked.AddUniqueDynamic(this, &UManMenuWidget::Play2ButtonClicked);
+	else
+		UE_LOG(LogTemp, Error, TEXT("MAIN MENU: play2Button no està vinculat (BindWidget)."));
+
+	if (IsValid(exitButton))
+		exitButton->OnClicked.AddUniqueDynamic(this, &UManMenuWidget::ExitButtonClicked);
+	else
+		UE_LOG(LogTemp, Error, TEXT("MAIN MENU: exitButton no està vinculat (BindWidget)."));
+
+	if (APlayerController* playerController = GetOwningPlayer())
+	{
+		FInputModeUIOnly inputMode;
+		inputMode.SetWidgetToFocus(TakeWidget());
+		inputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		playerController->SetInputMode(inputMode);
+		playerController->bShowMouseCursor = true;
+	}
 }
 
 void UManMenuWidget::Play1ButtonClicked()
 {
-	UGameplayStatics::OpenLevel(this, "PlayGame");
+	UGameplayStatics::OpenLevel(this, FName(TEXT("PlayGame")));
 }
 
 void UManMenuWidget::Play2ButtonClicked()
 {
-	UGameplayStatics::OpenLevel(this, "Lvl2");
+	UGameplayStatics::OpenLevel(this, FName(TEXT("Lvl2")));
 }
 
 void UManMenuWidget::ExitButtonClicked()
 {
-	UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+	APlayerController* playerController = GetOwningPlayer();
+	UKismetSystemLibrary::QuitGame(this, playerController, EQuitPreference::Quit, false);
 }

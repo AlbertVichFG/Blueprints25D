@@ -1,28 +1,39 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Engine/LevelScriptActor.h"
 #include "MyLevel1CPP.generated.h"
+
 class UBoxComponent;
+class UWinWidgetCPP;
 
-
-/**
- * 
- */
 UCLASS()
 class BLUEPRINTSGAME25D_API AMyLevel1CPP : public ALevelScriptActor
 {
 	GENERATED_BODY()
 
 public:
-	UBoxComponent* winTrigger;
-	
 	virtual void BeginPlay() override;
-//	virutal void Tick(float DeltaTime) override;
-	
-	void Win(UPrimitiveComponent* overlapComponent, AActor* otherActor,
-		UPrimitiveComponent* otherComp, int bodyIndex, bool isSweep, const FHitResult& sweepResult);
-	
+
+	UFUNCTION()
+	void Win(
+		UPrimitiveComponent* overlapComponent,
+		AActor* otherActor,
+		UPrimitiveComponent* otherComp,
+		int32 bodyIndex,
+		bool isSweep,
+		const FHitResult& sweepResult
+	);
+
+private:
+	UPROPERTY()
+	UBoxComponent* winTrigger = nullptr;
+
+	UPROPERTY()
+	UWinWidgetCPP* winWidget = nullptr;
+
+	bool bHasWon = false;
+
+	FName nextLevelName = FName(TEXT("Lvl2"));
+	FName mainMenuName = FName(TEXT("MainMenu"));
 };
