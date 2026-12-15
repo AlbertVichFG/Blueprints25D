@@ -10,6 +10,7 @@ class UInputMappingContext;
 class UInputAction;
 class UAnimMontage;
 class AEnemyPunchControllerCPP;
+class AEnemyRangeCPP;
 class USphereComponent;
 class UPauseWidgetCPP;
 class USoundBase;

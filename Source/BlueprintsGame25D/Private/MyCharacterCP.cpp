@@ -15,6 +15,7 @@
 #include "PauseWidgetCPP.h"
 #include "UObject/ConstructorHelpers.h"
 #include "GameFramework/PlayerController.h"
+#include "EnemyRangeCPP.h"
 #include "Sound/SoundBase.h"
 
 AMyCharacterCP::AMyCharacterCP()
@@ -528,10 +529,26 @@ void AMyCharacterCP::OnPuchBeginOverlap(
     bool fromSweep,
     const FHitResult& sweepResult)
 {
-    if (!isAttacking || currentAttackDamage <= 0.0f || !IsValid(otherActor))
+    if (!isAttacking || currentAttackDamage <= 0.0f ||
+        !IsValid(otherActor))
         return;
 
-    AEnemyPunchControllerCPP* enemy = Cast<AEnemyPunchControllerCPP>(otherActor);
+    AActor* enemy = nullptr;
+
+    AEnemyPunchControllerCPP* meleeEnemy =
+        Cast<AEnemyPunchControllerCPP>(otherActor);
+
+    AEnemyRangeCPP* rangedEnemy =
+        Cast<AEnemyRangeCPP>(otherActor);
+
+    if (IsValid(meleeEnemy))
+    {
+        enemy = meleeEnemy;
+    }
+    else if (IsValid(rangedEnemy))
+    {
+        enemy = rangedEnemy;
+    }
 
     if (!IsValid(enemy))
         return;
@@ -543,7 +560,11 @@ void AMyCharacterCP::OnPuchBeginOverlap(
     }
 
     actorsHitThisAttack.Add(enemy);
-    enemy->TakeDamage(currentAttackDamage);
+
+    if (IsValid(meleeEnemy))
+        meleeEnemy->TakeDamage(currentAttackDamage);
+    else if (IsValid(rangedEnemy))
+        rangedEnemy->TakeDamage(currentAttackDamage);
 }
 
 void AMyCharacterCP::ActivateColliders()
