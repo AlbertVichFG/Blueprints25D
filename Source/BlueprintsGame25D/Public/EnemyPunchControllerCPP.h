@@ -35,10 +35,13 @@ public:
 
     // ANIMACIONS
     UPROPERTY(EditAnywhere, Category = Animations)
-    UAnimMontage* punchMontage;
+    UAnimMontage* punchMontage = nullptr;
 
     UPROPERTY(EditAnywhere, Category = Animations)
-    UAnimMontage* hitMontage;
+    UAnimMontage* hitMontage = nullptr;
+
+    UPROPERTY(EditAnywhere, Category = Animations)
+    UAnimMontage* deathMontage = nullptr;
 
     // COMPONENTS
     UPROPERTY(EditAnywhere, Category = Components)
@@ -84,7 +87,6 @@ public:
     FTimerHandle hitTimer;
 
     virtual void Tick(float DeltaTime) override;
-
     virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
     UFUNCTION()
@@ -116,4 +118,8 @@ public:
     // DANY
     void TakeDamage(float _damage);
     void FinishHit();
+
+    // FINAL DE L'ANIMACIO DE MORT
+    UFUNCTION()
+    void OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted);
 };

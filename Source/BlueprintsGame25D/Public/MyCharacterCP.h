@@ -11,6 +11,8 @@ class UInputAction;
 class UAnimMontage;
 class AEnemyPunchControllerCPP;
 class USphereComponent;
+class UPauseWidgetCPP;
+class USoundBase;
 
 struct FInputActionValue;
 
@@ -30,7 +32,6 @@ public:
     float heavyDamage = 25.0f;
 
     float currentAttackDamage = 0.0f;
-
     bool isAttacking = false;
     bool isHeavyAttacking = false;
     bool isReceivingHit = false;
@@ -39,6 +40,28 @@ protected:
     virtual void BeginPlay() override;
 
 public:
+    // SONS
+    UPROPERTY(EditAnywhere, Category = "Audio")
+    USoundBase* punchSound = nullptr;
+
+    UPROPERTY(EditAnywhere, Category = "Audio")
+    USoundBase* punch3Sound = nullptr;
+
+    UPROPERTY(EditAnywhere, Category = "Audio")
+    USoundBase* heavySound = nullptr;
+
+    UPROPERTY(EditAnywhere, Category = "Audio|Delay", meta = (ClampMin = "0.0"))
+    float punchSoundDelay = 0.3f;
+
+    UPROPERTY(EditAnywhere, Category = "Audio|Delay", meta = (ClampMin = "0.0"))
+    float punch3SoundDelay = 0.5f;
+
+    UPROPERTY(EditAnywhere, Category = "Audio|Delay", meta = (ClampMin = "0.0"))
+    float heavySoundDelay = 0.7f;
+
+    FTimerHandle attackSoundTimer;
+    USoundBase* pendingAttackSound = nullptr;
+
     // ESTATS
     int combo = 0;
     int comboStage = 0;
@@ -82,7 +105,6 @@ public:
 
     void Die();
     void Respawn();
-
     bool Heal(float amount);
 
     // COMPONENTS
@@ -143,6 +165,13 @@ public:
     UPROPERTY(EditAnywhere, Category = UI)
     UMyUserWidget* gameplayWidget;
 
+    // PAUSE MENU
+    UPROPERTY()
+    TSubclassOf<UPauseWidgetCPP> pauseWidgetClass;
+
+    UPROPERTY()
+    UPauseWidgetCPP* pauseWidget = nullptr;
+
     // ACTOR
     virtual void Tick(float DeltaTime) override;
     virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
@@ -186,4 +215,5 @@ private:
 
     void StartComboMontage(UAnimMontage* montage, int newStage);
     void ResetAttackState();
+    void PlayPendingAttackSound();
 };

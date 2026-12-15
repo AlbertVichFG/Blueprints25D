@@ -4,6 +4,8 @@
 #include "MyGameInstanceCPP.h"
 #include "Components/SphereComponent.h"
 #include "Engine/Engine.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 ACoinCPP::ACoinCPP()
 {
@@ -38,7 +40,6 @@ void ACoinCPP::BeginPlay()
 	}
 }
 
-
 void ACoinCPP::OnCoinOverlap(
 	UPrimitiveComponent* overlappedComponent,
 	AActor* otherActor,
@@ -50,35 +51,40 @@ void ACoinCPP::OnCoinOverlap(
 {
 	AMyCharacterCP* player = Cast<AMyCharacterCP>(otherActor);
 
-	if (IsValid(player))
+	if (!IsValid(player))
+		return;
+
+	UMyGameInstanceCPP* gameInstance =
+		Cast<UMyGameInstanceCPP>(GetGameInstance());
+
+	if (!IsValid(gameInstance))
+		return;
+
+	gameInstance->coleccionable++;
+
+	if (IsValid(player->gameplayWidget))
 	{
-		UMyGameInstanceCPP* gameInstance =
-			Cast<UMyGameInstanceCPP>(GetGameInstance());
-
-		if (IsValid(gameInstance))
-		{
-			gameInstance->coleccionable++;
-
-			if (IsValid(player->gameplayWidget))
-			{
-				player->gameplayWidget->UpdateCoinsText();
-			}
-
-			if (GEngine)
-			{
-				GEngine->AddOnScreenDebugMessage(
-					-1,
-					3.0f,
-					FColor::Yellow,
-					FString::Printf(
-						TEXT("Monedes: %d"),
-						gameInstance->coleccionable
-					)
-				);
-			}
-
-			Destroy();
-		}
+		player->gameplayWidget->UpdateCoinsText();
 	}
-}
 
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			3.0f,
+			FColor::Yellow,
+			FString::Printf(
+				TEXT("Monedes: %d"),
+				gameInstance->coleccionable
+			)
+		);
+	}
+
+	// Reproduir el so una sola vegada abans de destruir la moneda.
+	if (IsValid(coinSound))
+	{
+		UGameplayStatics::PlaySound2D(this, coinSound);
+	}
+
+	Destroy();
+}

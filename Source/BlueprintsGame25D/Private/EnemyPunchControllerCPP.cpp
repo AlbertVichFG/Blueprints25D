@@ -5,6 +5,8 @@
 #include "Perception/PawnSensingComponent.h"
 #include "Components/SphereComponent.h"
 #include "Animation/AnimMontage.h"
+#include "Animation/AnimInstance.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "TimerManager.h"
 #include "Engine/World.h"
 
@@ -34,18 +36,14 @@ void AEnemyPunchControllerCPP::BeginPlay()
 
     if (IsValid(pawnSensing))
     {
-        pawnSensing->OnSeePawn.AddDynamic(
-            this, &AEnemyPunchControllerCPP::OnVerPawn
-        );
+        pawnSensing->OnSeePawn.AddDynamic(this, &AEnemyPunchControllerCPP::OnVerPawn);
     }
 
     AAIController* aiController = Cast<AAIController>(GetController());
 
     if (IsValid(aiController))
     {
-        aiController->ReceiveMoveCompleted.AddDynamic(
-            this, &AEnemyPunchControllerCPP::OnMoveCompleted
-        );
+        aiController->ReceiveMoveCompleted.AddDynamic(this, &AEnemyPunchControllerCPP::OnMoveCompleted);
     }
 
     if (IsValid(punchLeftCollider))
@@ -65,7 +63,7 @@ void AEnemyPunchControllerCPP::Tick(float DeltaTime)
     if (isDead)
         return;
 
-    // Mantenir la mateixa orientació durant tot l'atac.
+    // Mantenir la mateixa orientacio durant tot l'atac.
     if (isAttacking)
     {
         SetActorRotation(attackRotation);
@@ -75,11 +73,7 @@ void AEnemyPunchControllerCPP::Tick(float DeltaTime)
     if (!IsValid(targetPlayer) || isReceivingHit)
         return;
 
-    const float distance = FVector::Dist(
-        GetActorLocation(),
-        targetPlayer->GetActorLocation()
-    );
-
+    const float distance = FVector::Dist(GetActorLocation(), targetPlayer->GetActorLocation());
     AAIController* aiController = Cast<AAIController>(GetController());
 
     if (!IsValid(aiController))
@@ -126,10 +120,7 @@ void AEnemyPunchControllerCPP::TryAttackOrChase()
     if (!IsValid(aiController))
         return;
 
-    const float distance = FVector::Dist(
-        GetActorLocation(),
-        targetPlayer->GetActorLocation()
-    );
+    const float distance = FVector::Dist(GetActorLocation(), targetPlayer->GetActorLocation());
 
     if (distance <= attackRange)
     {
@@ -151,15 +142,12 @@ void AEnemyPunchControllerCPP::TryAttackOrChase()
     const EPathFollowingRequestResult::Type moveResult =
         aiController->MoveToActor(targetPlayer, attackRange * 0.8f);
 
-    isMovingToTarget =
-        (moveResult == EPathFollowingRequestResult::RequestSuccessful);
+    isMovingToTarget = (moveResult == EPathFollowingRequestResult::RequestSuccessful);
 }
 
-void AEnemyPunchControllerCPP::OnMoveCompleted(
-    FAIRequestID aiID,
-    EPathFollowingResult::Type result)
+void AEnemyPunchControllerCPP::OnMoveCompleted(FAIRequestID aiID, EPathFollowingResult::Type result)
 {
-    // No cridar TryAttackOrChase aquí: evitar recursió i stack overflow.
+    // No cridar TryAttackOrChase aqui: evitar recursio i stack overflow.
     isMovingToTarget = false;
 }
 
@@ -175,13 +163,11 @@ void AEnemyPunchControllerCPP::StartAttack()
     }
 
     AAIController* aiController = Cast<AAIController>(GetController());
-
     if (IsValid(aiController))
         aiController->StopMovement();
 
     isMovingToTarget = false;
     attackRotation = GetActorRotation();
-
     isAttacking = true;
     canAttack = false;
     hasHitPlayer = false;
@@ -197,20 +183,11 @@ void AEnemyPunchControllerCPP::StartAttack()
 
     GetWorld()->GetTimerManager().ClearTimer(attackTimer);
     GetWorld()->GetTimerManager().SetTimer(
-        attackTimer,
-        this,
-        &AEnemyPunchControllerCPP::FinishAttack,
-        montageDuration,
-        false
+        attackTimer, this, &AEnemyPunchControllerCPP::FinishAttack, montageDuration, false
     );
 
-    // Es manté el sistema actual de temporització del collider de l'enemic.
     GetWorld()->GetTimerManager().SetTimer(
-        punchActivateTimer,
-        this,
-        &AEnemyPunchControllerCPP::ActivateColliders,
-        punchHitDelay,
-        false
+        punchActivateTimer, this, &AEnemyPunchControllerCPP::ActivateColliders, punchHitDelay, false
     );
 }
 
@@ -222,11 +199,8 @@ void AEnemyPunchControllerCPP::ActivateColliders()
     punchLeftCollider->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 
     GetWorld()->GetTimerManager().SetTimer(
-        punchDeactivateTimer,
-        this,
-        &AEnemyPunchControllerCPP::DeactivateColliders,
-        punchHitDuration,
-        false
+        punchDeactivateTimer, this, &AEnemyPunchControllerCPP::DeactivateColliders,
+        punchHitDuration, false
     );
 }
 
@@ -259,18 +233,13 @@ void AEnemyPunchControllerCPP::OnPuchBeginOverlap(
 void AEnemyPunchControllerCPP::FinishAttack()
 {
     DeactivateColliders();
-
     isAttacking = false;
 
     if (isDead)
         return;
 
     GetWorld()->GetTimerManager().SetTimer(
-        cooldownTimer,
-        this,
-        &AEnemyPunchControllerCPP::EnableAttack,
-        attackCooldown,
-        false
+        cooldownTimer, this, &AEnemyPunchControllerCPP::EnableAttack, attackCooldown, false
     );
 }
 
@@ -289,7 +258,6 @@ void AEnemyPunchControllerCPP::TakeDamage(float _damage)
         return;
 
     health = FMath::Max(0.0f, health - _damage);
-
     UE_LOG(LogTemp, Warning, TEXT("ENEMY HEALTH: %f"), health);
 
     if (health <= 0.0f)
@@ -304,9 +272,47 @@ void AEnemyPunchControllerCPP::TakeDamage(float _damage)
         if (AAIController* aiController = Cast<AAIController>(GetController()))
             aiController->StopMovement();
 
+        if (GetCharacterMovement())
+            GetCharacterMovement()->DisableMovement();
+
         DeactivateColliders();
         SetActorEnableCollision(false);
-        SetLifeSpan(3.0f);
+        StopAnimMontage();
+
+        if (!IsValid(deathMontage))
+        {
+            UE_LOG(LogTemp, Error, TEXT("ENEMY: DEATH MONTAGE NO ASSIGNAT"));
+            SetLifeSpan(3.0f);
+            return;
+        }
+
+        const float deathDuration = PlayAnimMontage(deathMontage);
+
+        if (deathDuration <= 0.0f)
+        {
+            UE_LOG(LogTemp, Error, TEXT("ENEMY: NO S'HA POGUT REPRODUIR EL DEATH MONTAGE"));
+            SetLifeSpan(3.0f);
+            return;
+        }
+
+        if (USkeletalMeshComponent* mesh = GetMesh())
+        {
+            if (UAnimInstance* animInstance = mesh->GetAnimInstance())
+            {
+                FOnMontageEnded endDelegate;
+                endDelegate.BindUObject(this, &AEnemyPunchControllerCPP::OnDeathMontageEnded);
+                animInstance->Montage_SetEndDelegate(endDelegate, deathMontage);
+            }
+            else
+            {
+                SetLifeSpan(deathDuration + 0.2f);
+            }
+        }
+        else
+        {
+            SetLifeSpan(deathDuration + 0.2f);
+        }
+
         return;
     }
 
@@ -330,18 +336,21 @@ void AEnemyPunchControllerCPP::TakeDamage(float _damage)
     if (IsValid(hitMontage))
     {
         hitDuration = PlayAnimMontage(hitMontage);
-
         if (hitDuration <= 0.0f)
             hitDuration = hitMontage->GetPlayLength();
     }
 
     GetWorld()->GetTimerManager().SetTimer(
-        hitTimer,
-        this,
-        &AEnemyPunchControllerCPP::FinishHit,
-        FMath::Max(0.1f, hitDuration),
-        false
+        hitTimer, this, &AEnemyPunchControllerCPP::FinishHit, FMath::Max(0.1f, hitDuration), false
     );
+}
+
+void AEnemyPunchControllerCPP::OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+{
+    if (Montage != deathMontage || !isDead)
+        return;
+
+    Destroy();
 }
 
 void AEnemyPunchControllerCPP::FinishHit()

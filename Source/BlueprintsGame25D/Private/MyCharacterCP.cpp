@@ -12,6 +12,10 @@
 #include "Engine/World.h"
 #include "InputMappingContext.h"
 #include "GameFramework/Character.h"
+#include "PauseWidgetCPP.h"
+#include "UObject/ConstructorHelpers.h"
+#include "GameFramework/PlayerController.h"
+#include "Sound/SoundBase.h"
 
 AMyCharacterCP::AMyCharacterCP()
 {
@@ -41,6 +45,20 @@ AMyCharacterCP::AMyCharacterCP()
     punchRightCollider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     punchLeftCollider->SetGenerateOverlapEvents(true);
     punchRightCollider->SetGenerateOverlapEvents(true);
+
+    // Carregar el Widget Blueprint PauseCPP des de Content/UI.
+    static ConstructorHelpers::FClassFinder<UPauseWidgetCPP> PauseWidgetBP(
+        TEXT("/Game/UI/PauseCPP")
+    );
+
+    if (PauseWidgetBP.Succeeded())
+    {
+        pauseWidgetClass = PauseWidgetBP.Class;
+    }
+    else
+    {
+        UE_LOG(LogTemp, Error, TEXT("NO S'HA TROBAT /Game/UI/PauseCPP"));
+    }
 }
 
 void AMyCharacterCP::BeginPlay()
@@ -244,6 +262,25 @@ void AMyCharacterCP::StartComboMontage(UAnimMontage* montage, int newStage)
     currentAttackDamage = punchDamage;
     actorsHitThisAttack.Empty();
 
+    // Combo 1 i 2 comparteixen so; el tercer cop en té un de diferent.
+    pendingAttackSound = (newStage == 3) ? punch3Sound : punchSound;
+    const float soundDelay = (newStage == 3) ? punch3SoundDelay : punchSoundDelay;
+
+    GetWorld()->GetTimerManager().ClearTimer(attackSoundTimer);
+    if (IsValid(pendingAttackSound))
+    {
+        if (soundDelay <= 0.0f)
+        {
+            PlayPendingAttackSound();
+        }
+        else
+        {
+            GetWorld()->GetTimerManager().SetTimer(
+                attackSoundTimer, this, &AMyCharacterCP::PlayPendingAttackSound, soundDelay, false
+            );
+        }
+    }
+
     const float duration = PlayAnimMontage(montage);
 
     if (duration <= 0.0f)
@@ -290,6 +327,15 @@ void AMyCharacterCP::ContinueCombo()
     FinishCombo();
 }
 
+void AMyCharacterCP::PlayPendingAttackSound()
+{
+    if (IsValid(pendingAttackSound))
+    {
+        UGameplayStatics::PlaySound2D(this, pendingAttackSound);
+    }
+    pendingAttackSound = nullptr;
+}
+
 void AMyCharacterCP::FinishCombo()
 {
     GetWorld()->GetTimerManager().ClearTimer(comboTimer);
@@ -322,6 +368,22 @@ void AMyCharacterCP::Heavy(const FInputActionValue& value)
     isHeavyAttacking = true;
     currentAttackDamage = heavyDamage;
     actorsHitThisAttack.Empty();
+
+    GetWorld()->GetTimerManager().ClearTimer(attackSoundTimer);
+    pendingAttackSound = heavySound;
+    if (IsValid(pendingAttackSound))
+    {
+        if (heavySoundDelay <= 0.0f)
+        {
+            PlayPendingAttackSound();
+        }
+        else
+        {
+            GetWorld()->GetTimerManager().SetTimer(
+                attackSoundTimer, this, &AMyCharacterCP::PlayPendingAttackSound, heavySoundDelay, false
+            );
+        }
+    }
 
     const float duration = PlayAnimMontage(heavyMontage);
 
@@ -421,7 +483,41 @@ void AMyCharacterCP::ResetDashCooldown()
 
 void AMyCharacterCP::Pause(const FInputActionValue& value)
 {
-    // Pendent: mantenim la funció existent sense modificar el menú.
+    if (death)
+        return;
+
+    APlayerController* PC = Cast<APlayerController>(GetController());
+    if (!IsValid(PC))
+        return;
+
+    // Si el widget ja és visible, no en creem un segon.
+    if (IsValid(pauseWidget) && pauseWidget->IsInViewport())
+        return;
+
+    // Si s'havia tancat amb Resume, podem crear-lo de nou.
+    pauseWidget = nullptr;
+
+    if (!IsValid(pauseWidgetClass))
+    {
+        UE_LOG(LogTemp, Error, TEXT("PAUSE WIDGET CLASS NO TROBADA"));
+        return;
+    }
+
+    pauseWidget = CreateWidget<UPauseWidgetCPP>(PC, pauseWidgetClass);
+    if (!IsValid(pauseWidget))
+    {
+        UE_LOG(LogTemp, Error, TEXT("ERROR CREANT PAUSE WIDGET"));
+        return;
+    }
+
+    pauseWidget->AddToViewport();
+    UGameplayStatics::SetGamePaused(GetWorld(), true);
+
+    PC->bShowMouseCursor = true;
+
+    FInputModeUIOnly InputMode;
+    InputMode.SetWidgetToFocus(pauseWidget->TakeWidget());
+    PC->SetInputMode(InputMode);
 }
 
 void AMyCharacterCP::OnPuchBeginOverlap(
@@ -681,4 +777,3 @@ bool AMyCharacterCP::Heal(float amount)
 
     return true;
 }
-

@@ -1,3 +1,4 @@
+
 #include "MyLevel1CPP.h"
 
 #include "EngineUtils.h"
@@ -6,19 +7,23 @@
 #include "WinWidgetCPP.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "UObject/ConstructorHelpers.h"
 
 void AMyLevel1CPP::BeginPlay()
 {
     Super::BeginPlay();
 
-    // Trobar l'actor de la meta mitjançant l'etiqueta "Meta".
-    for (TActorIterator<AActor> actorIterator(GetWorld()); actorIterator; ++actorIterator)
+    // Trobar l'actor de la meta mitjançant l'etiqueta Meta.
+    for (TActorIterator<AActor> actorIterator(GetWorld());
+         actorIterator;
+         ++actorIterator)
     {
         AActor* actor = *actorIterator;
 
         if (IsValid(actor) && actor->ActorHasTag(FName(TEXT("Meta"))))
         {
             winTrigger = actor->FindComponentByClass<UBoxComponent>();
+
             if (IsValid(winTrigger))
                 break;
         }
@@ -26,14 +31,21 @@ void AMyLevel1CPP::BeginPlay()
 
     if (IsValid(winTrigger))
     {
-        winTrigger->OnComponentBeginOverlap.AddDynamic(
-            this, &AMyLevel1CPP::Win
+        winTrigger->OnComponentBeginOverlap.AddUniqueDynamic(
+            this,
+            &AMyLevel1CPP::Win
         );
+
+        winTrigger->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        winTrigger->SetGenerateOverlapEvents(true);
+        winTrigger->SetCollisionResponseToAllChannels(ECR_Ignore);
+        winTrigger->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+
         UE_LOG(LogTemp, Warning, TEXT("WIN: Meta trobada i vinculada."));
     }
     else
     {
-        UE_LOG(LogTemp, Error, TEXT("WIN: No s'ha trobat cap BoxComponent a l'actor amb tag Meta."));
+        UE_LOG(LogTemp, Error, TEXT("WIN: No s'ha trobat cap BoxComponent amb tag Meta."));
     }
 }
 
@@ -49,35 +61,64 @@ void AMyLevel1CPP::Win(
         return;
 
     AMyCharacterCP* player = Cast<AMyCharacterCP>(otherActor);
+
     if (!IsValid(player) || player->death)
         return;
 
-    APlayerController* playerController = UGameplayStatics::GetPlayerController(this, 0);
+    APlayerController* playerController =
+        UGameplayStatics::GetPlayerController(this, 0);
+
     if (!IsValid(playerController))
         return;
 
     bHasWon = true;
 
-    // PlayGame és el nivell 1; Lvl2 és el nivell final.
-    const FString currentLevel = UGameplayStatics::GetCurrentLevelName(this, true);
+    const FString currentLevel =
+        UGameplayStatics::GetCurrentLevelName(this, true);
+
     const bool hasNextLevel = currentLevel.Equals(
-        TEXT("PlayGame"), ESearchCase::IgnoreCase
+        TEXT("PlayGame"),
+        ESearchCase::IgnoreCase
     );
 
-    winWidget = CreateWidget<UWinWidgetCPP>(playerController);
-    if (!IsValid(winWidget))
+    UClass* WinWidgetClass = LoadClass<UWinWidgetCPP>(
+      nullptr,
+      TEXT("/Game/UI/WinWidgetBP.WinWidgetBP_C")
+  );
+
+    if (!IsValid(WinWidgetClass))
     {
+        UE_LOG(LogTemp, Error, TEXT("WIN: No s'ha trobat WinWidgetBP."));
         bHasWon = false;
-        UE_LOG(LogTemp, Error, TEXT("WIN: No s'ha pogut crear WinWidgetCPP."));
         return;
     }
 
-    winWidget->ConfigureWinWidget(hasNextLevel, nextLevelName, mainMenuName);
+    winWidget = CreateWidget<UWinWidgetCPP>(
+        playerController,
+        WinWidgetClass
+    );
+
+    if (!IsValid(winWidget))
+    {
+        UE_LOG(LogTemp, Error, TEXT("WIN: No s'ha pogut crear el widget."));
+        bHasWon = false;
+        return;
+    }
+
+    winWidget->ConfigureWinWidget(
+        hasNextLevel,
+        nextLevelName,
+        mainMenuName
+    );
+
     winWidget->AddToViewport(100);
 
     FInputModeUIOnly inputMode;
     inputMode.SetWidgetToFocus(winWidget->TakeWidget());
-    inputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+    inputMode.SetLockMouseToViewportBehavior(
+        EMouseLockMode::DoNotLock
+    );
+
     playerController->SetInputMode(inputMode);
     playerController->bShowMouseCursor = true;
 
@@ -86,7 +127,7 @@ void AMyLevel1CPP::Win(
     UE_LOG(
         LogTemp,
         Warning,
-        TEXT("WIN: Pantalla de victoria oberta. Nivell actual: %s"),
+        TEXT("WIN: Pantalla oberta. Nivell actual: %s"),
         *currentLevel
     );
 }

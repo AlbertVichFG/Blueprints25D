@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "CoreMinimal.h"
@@ -6,6 +5,7 @@
 #include "CoinCPP.generated.h"
 
 class USphereComponent;
+class USoundBase;
 
 UCLASS()
 class BLUEPRINTSGAME25D_API ACoinCPP : public AActor
@@ -17,6 +17,9 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+
+	UPROPERTY(EditAnywhere, Category = "Audio")
+	USoundBase* coinSound = nullptr;
 
 	UFUNCTION()
 	void OnCoinOverlap(

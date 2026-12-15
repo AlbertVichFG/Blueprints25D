@@ -5,12 +5,18 @@
 #include "Engine/GameInstance.h"
 #include "MyGameInstanceCPP.generated.h"
 
+class USoundBase;
+class UAudioComponent;
+
 UCLASS()
 class BLUEPRINTSGAME25D_API UMyGameInstanceCPP : public UGameInstance
 {
 	GENERATED_BODY()
 
 public:
+
+	// PLAYER PARAMETERS
+
 	UPROPERTY(EditAnywhere, Category = "PlayerParameters")
 	float life = 10.0f;
 
@@ -25,14 +31,34 @@ public:
 
 	int comboStage = 0;
 
-	// Checkpoint
+	UMyGameInstanceCPP();
+
+	// CHECKPOINT
+
 	UPROPERTY()
 	FTransform checkpointTransform;
 
 	UPROPERTY()
 	bool hasCheckpoint = false;
 
+
+	// AUDIO MANAGER
+
+	UPROPERTY(EditAnywhere, Category = "Audio")
+	USoundBase* backgroundMusic = nullptr;
+
+	UPROPERTY(EditAnywhere, Category = "Audio")
+	float musicVolume = 0.35f;
+
+	UPROPERTY()
+	UAudioComponent* backgroundMusicComponent = nullptr;
+
+
+	// FUNCTIONS
+
 	virtual void Init() override;
+	virtual void OnStart() override;
 
 	void SaveCheckpoint(FTransform newTransform);
+	void StartBackgroundMusic();
 };

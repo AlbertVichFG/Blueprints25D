@@ -42,7 +42,12 @@ void UMyUserWidget::UpdateDeathText()
 	if (IsValid(gameInstance) && IsValid(deathTexta))
 	{
 		deathTexta->SetText(
-			FText::AsNumber(gameInstance->deathCounter)
+			FText::FromString(
+				FString::Printf(
+					TEXT("Deaths: %d"),
+					gameInstance->deathCounter
+				)
+			)
 		);
 	}
 }
