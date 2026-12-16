@@ -1,3 +1,4 @@
+
 #include "ProjectileCPP.h"
 
 #include "MyCharacterCP.h"
@@ -19,15 +20,25 @@ AProjectileCPP::AProjectileCPP()
 
     CollisionSphere->SetSphereRadius(20.0f);
 
-    CollisionSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-    CollisionSphere->SetCollisionObjectType(ECC_WorldDynamic);
-    CollisionSphere->SetCollisionResponseToAllChannels(ECR_Ignore);
-    CollisionSphere->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
-    CollisionSphere->SetGenerateOverlapEvents(true);
-
-    ProjectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(
-        TEXT("ProjectileMovement")
+    CollisionSphere->SetCollisionEnabled(
+        ECollisionEnabled::QueryAndPhysics
     );
+
+    CollisionSphere->SetCollisionObjectType(ECC_WorldDynamic);
+
+    CollisionSphere->SetCollisionResponseToAllChannels(ECR_Ignore);
+
+    // Col·lisió amb jugador, terra i objectes.
+    CollisionSphere->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+    CollisionSphere->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+    CollisionSphere->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+
+    CollisionSphere->SetGenerateOverlapEvents(false);
+
+    ProjectileMovement =
+        CreateDefaultSubobject<UProjectileMovementComponent>(
+            TEXT("ProjectileMovement")
+        );
 
     ProjectileMovement->SetUpdatedComponent(CollisionSphere);
 
@@ -46,9 +57,15 @@ void AProjectileCPP::BeginPlay()
 {
     Super::BeginPlay();
 
-    CollisionSphere->OnComponentBeginOverlap.AddDynamic(
+    // Ignorar l'enemic que dispara.
+    if (IsValid(GetOwner()))
+    {
+        CollisionSphere->IgnoreActorWhenMoving(GetOwner(), true);
+    }
+
+    CollisionSphere->OnComponentHit.AddDynamic(
         this,
-        &AProjectileCPP::OnProjectileBeginOverlap
+        &AProjectileCPP::OnProjectileHit
     );
 
     InitialLifeSpan = ProjectileLifeSpan;
@@ -66,56 +83,100 @@ void AProjectileCPP::Launch(const FVector& Direction)
 
     FVector SafeDirection = Direction;
 
-    // El projectil només es mou pel pla Y/Z.
+    // Moviment dins del pla Y/Z.
     SafeDirection.X = 0.0f;
     SafeDirection = SafeDirection.GetSafeNormal();
 
     if (SafeDirection.IsNearlyZero())
         return;
 
-    ProjectileMovement->Velocity = SafeDirection * ProjectileSpeed;
+    ProjectileMovement->Velocity =
+        SafeDirection * ProjectileSpeed;
 }
 
-void AProjectileCPP::OnProjectileBeginOverlap(
-    UPrimitiveComponent* OverlappedComponent,
+void AProjectileCPP::OnProjectileHit(
+    UPrimitiveComponent* HitComponent,
     AActor* OtherActor,
     UPrimitiveComponent* OtherComp,
-    int32 OtherBodyIndex,
-    bool bFromSweep,
-    const FHitResult& SweepResult
+    FVector NormalImpulse,
+    const FHitResult& Hit
 )
 {
     if (bHasHit || !IsValid(OtherActor))
         return;
 
-    // No col·lisionar amb l'enemic que ha disparat.
-    if (OtherActor == GetOwner() || OtherActor == GetInstigator())
+    // No impactar contra l'enemic que dispara.
+    if (OtherActor == GetOwner() ||
+        OtherActor == GetInstigator())
+    {
         return;
-
-    AMyCharacterCP* Player = Cast<AMyCharacterCP>(OtherActor);
-
-    // Ignorar altres enemics i qualsevol altre actor.
-    if (!IsValid(Player))
-        return;
+    }
 
     bHasHit = true;
 
-    Player->TakeDamage(Damage);
-
-    const float DirectionY =
-        Player->GetActorLocation().Y - GetActorLocation().Y;
-
-    const float KnockbackDirection = DirectionY >= 0.0f ? 1.0f : -1.0f;
-
-    Player->LaunchCharacter(
-        FVector(
-            0.0f,
-            KnockbackDirection * KnockbackStrength,
-            KnockbackUp
-        ),
-        true,
-        true
+    UE_LOG(
+        LogTemp,
+        Warning,
+        TEXT("PROJECTIL: impacte amb %s"),
+        *OtherActor->GetName()
     );
+
+    // Comprovar si l'actor impactat és el jugador.
+    AMyCharacterCP* Player = Cast<AMyCharacterCP>(OtherActor);
+
+    if (IsValid(Player))
+    {
+        UE_LOG(
+            LogTemp,
+            Warning,
+            TEXT("PROJECTIL: jugador impactat! Dany: %f"),
+            Damage
+        );
+
+        Player->TakeDamage(Damage);
+
+        const float DirectionY =
+            Player->GetActorLocation().Y - GetActorLocation().Y;
+
+        const float KnockbackDirection =
+            DirectionY >= 0.0f ? 1.0f : -1.0f;
+
+        Player->LaunchCharacter(
+            FVector(
+                0.0f,
+                KnockbackDirection * KnockbackStrength,
+                KnockbackUp
+            ),
+            true,
+            true
+        );
+    }
+    else
+    {
+        UE_LOG(
+            LogTemp,
+            Warning,
+            TEXT("PROJECTIL: impacte amb un objecte que no es el jugador")
+        );
+    }
+
+    DestroyProjectile();
+}
+
+void AProjectileCPP::DestroyProjectile()
+{
+    if (IsValid(ProjectileMovement))
+    {
+        ProjectileMovement->StopMovementImmediately();
+        ProjectileMovement->Deactivate();
+    }
+
+    if (IsValid(CollisionSphere))
+    {
+        CollisionSphere->SetCollisionEnabled(
+            ECollisionEnabled::NoCollision
+        );
+    }
 
     Destroy();
 }

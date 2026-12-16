@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include "CoreMinimal.h"
@@ -42,6 +43,7 @@ public:
     void TakeDamage(float DamageAmount);
 
 protected:
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Enemy")
     USphereComponent* DetectionZone;
 
@@ -82,6 +84,7 @@ protected:
     float FaceNegativeYaw = -90.0f;
 
 private:
+
     UPROPERTY()
     AActor* TargetPlayer = nullptr;
 
@@ -97,6 +100,7 @@ private:
     bool bIsDead = false;
 
     void FindProjectileSpawnPoint();
+
     void TryAttack();
     void StartAttack();
     void FireProjectile();

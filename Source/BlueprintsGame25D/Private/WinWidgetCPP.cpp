@@ -1,6 +1,8 @@
 
 #include "WinWidgetCPP.h"
 
+#include "MyGameInstanceCPP.h"
+
 #include "Components/Button.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
@@ -50,6 +52,14 @@ void UWinWidgetCPP::OnNextLevelClicked()
     if (!bHasNextLevel || nextLevelName.IsNone())
         return;
 
+    UMyGameInstanceCPP* GameInstance =
+        Cast<UMyGameInstanceCPP>(GetGameInstance());
+
+    if (IsValid(GameInstance))
+    {
+        GameInstance->PrepareNextLevel(true);
+    }
+
     ReturnToGameInput();
 
     UGameplayStatics::OpenLevel(this, nextLevelName);
@@ -59,6 +69,14 @@ void UWinWidgetCPP::OnMainMenuClicked()
 {
     if (mainMenuName.IsNone())
         return;
+
+    UMyGameInstanceCPP* GameInstance =
+        Cast<UMyGameInstanceCPP>(GetGameInstance());
+
+    if (IsValid(GameInstance))
+    {
+        GameInstance->PrepareNextLevel(false);
+    }
 
     ReturnToGameInput();
 

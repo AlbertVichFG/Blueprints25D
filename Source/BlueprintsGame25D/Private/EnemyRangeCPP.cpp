@@ -1,3 +1,4 @@
+
 #include "EnemyRangeCPP.h"
 
 #include "ProjectileCPP.h"
@@ -5,19 +6,22 @@
 
 #include "Components/SphereComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/CapsuleComponent.h"
+
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
-#include "Components/CapsuleComponent.h"
+#include "Components/ArrowComponent.h"
 
 AEnemyRangeCPP::AEnemyRangeCPP()
 {
     PrimaryActorTick.bCanEverTick = true;
 
     DetectionZone = CreateDefaultSubobject<USphereComponent>(
-        TEXT("DetectionZone")
+        TEXT("DetectionSphereCPP")
     );
 
     DetectionZone->SetupAttachment(GetRootComponent());
@@ -42,6 +46,12 @@ AEnemyRangeCPP::AEnemyRangeCPP()
 void AEnemyRangeCPP::BeginPlay()
 {
     Super::BeginPlay();
+
+    if (!IsValid(DetectionZone))
+    {
+        UE_LOG(LogTemp, Error, TEXT("EnemyRange: DetectionZone no existe!"));
+        return;
+    }
 
     DetectionZone->SetSphereRadius(DetectionRadius);
 
@@ -77,27 +87,47 @@ void AEnemyRangeCPP::FindProjectileSpawnPoint()
 {
     ProjectileSpawnPoint = nullptr;
 
-    TArray<USceneComponent*> Components;
-    GetComponents<USceneComponent>(Components);
+    TArray<UArrowComponent*> ArrowComponents;
+    GetComponents<UArrowComponent>(ArrowComponents);
 
-    for (USceneComponent* Component : Components)
-    {
-        if (IsValid(Component) &&
-            Component->GetName().Contains(TEXT("ProjectileSpawnPoint")))
-        {
-            ProjectileSpawnPoint = Component;
-            break;
-        }
-    }
+    UE_LOG(
+        LogTemp,
+        Warning,
+        TEXT("EnemyRange: ArrowComponents trobats: %d"),
+        ArrowComponents.Num()
+    );
 
-    if (!IsValid(ProjectileSpawnPoint))
+    for (UArrowComponent* Component : ArrowComponents)
     {
+        if (!IsValid(Component))
+            continue;
+
         UE_LOG(
             LogTemp,
             Warning,
-            TEXT("EnemyRange: ProjectileSpawnPoint no trobat.")
+            TEXT("Arrow trobat: %s"),
+            *Component->GetName()
         );
+
+        if (Component->GetName().Contains(TEXT("ProjectilSpawnPoint")))
+        {
+            ProjectileSpawnPoint = Component;
+
+            UE_LOG(
+                LogTemp,
+                Warning,
+                TEXT("ProjectileSpawnPoint assignat correctament!")
+            );
+
+            return;
+        }
     }
+
+    UE_LOG(
+        LogTemp,
+        Error,
+        TEXT("ERROR: No s'ha trobat ProjectileSpawnPoint")
+    );
 }
 
 void AEnemyRangeCPP::OnDetectionBeginOverlap(
@@ -148,8 +178,8 @@ void AEnemyRangeCPP::TryAttack()
         return;
     }
 
-    FVector DistanceVector = TargetPlayer->GetActorLocation()
-        - GetActorLocation();
+    FVector DistanceVector =
+        TargetPlayer->GetActorLocation() - GetActorLocation();
 
     // Pla 2.5D: ignorem l'eix X.
     DistanceVector.X = 0.0f;
@@ -196,53 +226,83 @@ void AEnemyRangeCPP::StartAttack()
 
 void AEnemyRangeCPP::FireProjectile()
 {
-    if (bIsDead || !IsValid(TargetPlayer) ||
-        !IsValid(ProjectileClass))
+    UE_LOG(LogTemp, Warning, TEXT("=== FIRE PROJECTILE: INICI ==="));
+
+    if (bIsDead || !IsValid(TargetPlayer) || !IsValid(ProjectileClass))
     {
+        UE_LOG(LogTemp, Error, TEXT("FireProjectile: Falta TargetPlayer o ProjectileClass"));
         return;
     }
 
     if (!IsValid(ProjectileSpawnPoint))
     {
+        UE_LOG(LogTemp, Warning, TEXT("Tornant a buscar ProjectileSpawnPoint..."));
         FindProjectileSpawnPoint();
     }
 
     if (!IsValid(ProjectileSpawnPoint))
+    {
+        UE_LOG(LogTemp, Error, TEXT("FireProjectile: ProjectileSpawnPoint no trobat"));
         return;
+    }
 
-    FVector SpawnLocation = ProjectileSpawnPoint->GetComponentLocation();
+    FVector SpawnLocation =
+    ProjectileSpawnPoint->GetComponentLocation();
 
-    FVector Direction = TargetPlayer->GetActorLocation() - SpawnLocation;
+    SpawnLocation.X = 80010,664157;
 
-    // Mantenim el moviment dins del pla Y/Z.
+    FVector Direction =
+        TargetPlayer->GetActorLocation() - SpawnLocation;
+
+    // Moviment dins del pla Y/Z.
     Direction.X = 0.0f;
     Direction = Direction.GetSafeNormal();
 
     if (Direction.IsNearlyZero())
+    {
+        UE_LOG(LogTemp, Error, TEXT("FireProjectile: Direccio zero"));
         return;
+    }
 
     FRotator SpawnRotation = Direction.Rotation();
 
     FActorSpawnParameters SpawnParams;
+
     SpawnParams.Owner = this;
     SpawnParams.Instigator = this;
+
     SpawnParams.SpawnCollisionHandlingOverride =
-        ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+        ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-    AProjectileCPP* Projectile = GetWorld()->SpawnActor<AProjectileCPP>(
-        ProjectileClass,
-        SpawnLocation,
-        SpawnRotation,
-        SpawnParams
-    );
-
-    if (IsValid(Projectile))
+    if (!GetWorld())
     {
-        Projectile->SetDamage(ProjectileDamage);
-        Projectile->SetOwner(this);
-        Projectile->SetInstigator(this);
-        Projectile->Launch(Direction);
+        UE_LOG(LogTemp, Error, TEXT("FireProjectile: World no valid"));
+        return;
     }
+
+    UE_LOG(LogTemp, Warning, TEXT("Intentant crear projectil..."));
+
+    AProjectileCPP* Projectile =
+        GetWorld()->SpawnActor<AProjectileCPP>(
+            ProjectileClass,
+            SpawnLocation,
+            SpawnRotation,
+            SpawnParams
+        );
+
+    if (!IsValid(Projectile))
+    {
+        UE_LOG(LogTemp, Error, TEXT("FireProjectile: SpawnActor ha fallat"));
+        return;
+    }
+
+    Projectile->SetDamage(ProjectileDamage);
+    Projectile->SetOwner(this);
+    Projectile->SetInstigator(this);
+    Projectile->Launch(Direction);
+
+    UE_LOG(LogTemp, Warning, TEXT("PROJECTIL CREAT CORRECTAMENT!"));
+    UE_LOG(LogTemp, Warning, TEXT("=== FIRE PROJECTILE: FINAL ==="));
 }
 
 void AEnemyRangeCPP::FinishAttack()
@@ -332,16 +392,24 @@ void AEnemyRangeCPP::Die()
 
     GetWorldTimerManager().ClearAllTimersForObject(this);
 
-    DetectionZone->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    if (IsValid(DetectionZone))
+    {
+        DetectionZone->SetCollisionEnabled(
+            ECollisionEnabled::NoCollision
+        );
+    }
 
     if (UCharacterMovementComponent* Movement = GetCharacterMovement())
     {
         Movement->DisableMovement();
     }
 
-    GetCapsuleComponent()->SetCollisionEnabled(
-        ECollisionEnabled::NoCollision
-    );
+    if (IsValid(GetCapsuleComponent()))
+    {
+        GetCapsuleComponent()->SetCollisionEnabled(
+            ECollisionEnabled::NoCollision
+        );
+    }
 
     StopAnimMontage();
 

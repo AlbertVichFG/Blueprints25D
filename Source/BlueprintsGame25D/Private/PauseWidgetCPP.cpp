@@ -23,29 +23,50 @@ UPauseWidgetCPP::UPauseWidgetCPP(const FObjectInitializer& ObjectInitializer)
     }
     else
     {
-        UE_LOG(LogTemp, Error, TEXT("No s'ha trobat GameOverWidgetCPP"));
+        UE_LOG(LogTemp, Error,
+            TEXT("No s'ha trobat GameOverWidgetCPP"));
     }
 }
+
 void UPauseWidgetCPP::NativeConstruct()
 {
     Super::NativeConstruct();
 
     if (IsValid(Btn_Resume))
-        Btn_Resume->OnClicked.AddUniqueDynamic(this, &UPauseWidgetCPP::ResumeGame);
+        Btn_Resume->OnClicked.AddUniqueDynamic(
+            this, &UPauseWidgetCPP::ResumeGame);
 
     if (IsValid(Btn_Restart))
-        Btn_Restart->OnClicked.AddUniqueDynamic(this, &UPauseWidgetCPP::RestartLevel);
+        Btn_Restart->OnClicked.AddUniqueDynamic(
+            this, &UPauseWidgetCPP::RestartLevel);
 
     if (IsValid(Btn_MainMenu))
-        Btn_MainMenu->OnClicked.AddUniqueDynamic(this, &UPauseWidgetCPP::ReturnToMainMenu);
+        Btn_MainMenu->OnClicked.AddUniqueDynamic(
+            this, &UPauseWidgetCPP::ReturnToMainMenu);
 
     if (IsValid(Btn_Exit))
-        Btn_Exit->OnClicked.AddUniqueDynamic(this, &UPauseWidgetCPP::ExitGame);
+        Btn_Exit->OnClicked.AddUniqueDynamic(
+            this, &UPauseWidgetCPP::ExitGame);
+
+    // PAUSAR MUSICA QUAN S'OBRE EL MENU
+    UMyGameInstanceCPP* GameInstance =
+        Cast<UMyGameInstanceCPP>(GetGameInstance());
+
+    if (IsValid(GameInstance))
+    {
+        GameInstance->PauseBackgroundMusic();
+    }
 }
 
 void UPauseWidgetCPP::ResumeGame()
 {
     APlayerController* PC = GetOwningPlayer();
+
+    UMyGameInstanceCPP* GameInstance =
+        Cast<UMyGameInstanceCPP>(GetGameInstance());
+
+    if (IsValid(GameInstance))
+        GameInstance->ResumeBackgroundMusic();
 
     UGameplayStatics::SetGamePaused(GetWorld(), false);
     RemoveFromParent();
@@ -64,12 +85,14 @@ void UPauseWidgetCPP::RestartLevel()
 
     if (IsValid(GameInstance))
     {
-        GameInstance->coleccionable = 0;
+        GameInstance->PrepareNewGame();
     }
 
     UGameplayStatics::SetGamePaused(GetWorld(), false);
 
-    FString LevelName = UGameplayStatics::GetCurrentLevelName(this, true);
+    FString LevelName =
+        UGameplayStatics::GetCurrentLevelName(this, true);
+
     UGameplayStatics::OpenLevel(this, FName(*LevelName));
 }
 
@@ -79,7 +102,8 @@ void UPauseWidgetCPP::ReturnToMainMenu()
 
     if (!IsValid(gameOverWidgetClass))
     {
-        UE_LOG(LogTemp, Error, TEXT("No s'ha trobat GameOverWidgetCPP"));
+        UE_LOG(LogTemp, Error,
+            TEXT("No s'ha trobat GameOverWidgetCPP"));
         return;
     }
 

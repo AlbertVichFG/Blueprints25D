@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include "CoreMinimal.h"
@@ -18,19 +19,19 @@ public:
 	virtual void BeginPlay() override;
 
 	UFUNCTION()
-	void OnProjectileBeginOverlap(
-		UPrimitiveComponent* OverlappedComponent,
+	void OnProjectileHit(
+		UPrimitiveComponent* HitComponent,
 		AActor* OtherActor,
 		UPrimitiveComponent* OtherComp,
-		int32 OtherBodyIndex,
-		bool bFromSweep,
-		const FHitResult& SweepResult
+		FVector NormalImpulse,
+		const FHitResult& Hit
 	);
 
 	void SetDamage(float NewDamage);
 	void Launch(const FVector& Direction);
 
 protected:
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Projectile")
 	USphereComponent* CollisionSphere;
 
@@ -56,5 +57,8 @@ protected:
 	float ProjectileLifeSpan = 8.0f;
 
 private:
+
 	bool bHasHit = false;
+
+	void DestroyProjectile();
 };
